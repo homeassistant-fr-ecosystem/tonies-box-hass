@@ -133,6 +133,7 @@ async def test_add_chapter_valid(hass: HomeAssistant):
     await handle_add_chapter(hass, call)
 
     coordinator.client.async_add_chapter.assert_called_once_with("tonie-1", "file-abc", "Chapter 1")
+    coordinator.async_request_refresh.assert_called_once()
 
 
 async def test_sort_chapters_valid(hass: HomeAssistant):
@@ -145,3 +146,37 @@ async def test_sort_chapters_valid(hass: HomeAssistant):
     await handle_sort_chapters(hass, call)
 
     coordinator.client.async_sort_chapters.assert_called_once_with("tonie-1", [{"id": "c1"}, {"id": "c2"}])
+    coordinator.async_request_refresh.assert_called_once()
+
+
+async def test_add_chapter_invalid_tonie_raises(hass: HomeAssistant):
+    coordinator = make_coordinator(MOCK_DATA)
+    hass.data["tonies_box"] = {"entry-1": coordinator}
+
+    call = MagicMock(spec=ServiceCall)
+    call.data = {"tonie_id": "unknown-tonie", "file_id": "file-abc", "title": "Chapter 1"}
+
+    with pytest.raises(ServiceValidationError):
+        await handle_add_chapter(hass, call)
+
+
+async def test_sort_chapters_invalid_tonie_raises(hass: HomeAssistant):
+    coordinator = make_coordinator(MOCK_DATA)
+    hass.data["tonies_box"] = {"entry-1": coordinator}
+
+    call = MagicMock(spec=ServiceCall)
+    call.data = {"tonie_id": "unknown-tonie", "chapters": []}
+
+    with pytest.raises(ServiceValidationError):
+        await handle_sort_chapters(hass, call)
+
+
+async def test_clear_chapters_invalid_tonie_raises(hass: HomeAssistant):
+    coordinator = make_coordinator(MOCK_DATA)
+    hass.data["tonies_box"] = {"entry-1": coordinator}
+
+    call = MagicMock(spec=ServiceCall)
+    call.data = {"tonie_id": "unknown-tonie"}
+
+    with pytest.raises(ServiceValidationError):
+        await handle_clear_chapters(hass, call)

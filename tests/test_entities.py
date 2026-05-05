@@ -140,3 +140,59 @@ def test_private_sensor_off():
     coord = make_coordinator()
     sensor = CreativeToniePrivateSensor(coord, "tonie-1")
     assert sensor.is_on is False
+
+
+from custom_components.tonies_box.sensor import (
+    TonieboxBatterySensor,
+    TonieboxRSSISensor,
+    TonieboxLastPlayedSensor,
+)
+
+
+def test_battery_sensor_value():
+    coord = make_coordinator()
+    coord.data = dict(MOCK_DATA)
+    coord.data["boxes"] = dict(MOCK_DATA["boxes"])
+    coord.data["boxes"]["box-1"] = dict(MOCK_DATA["boxes"]["box-1"])
+    coord.data["boxes"]["box-1"]["batteryLevel"] = 85
+    sensor = TonieboxBatterySensor(coord, "box-1")
+    assert sensor.native_value == 85
+
+
+def test_rssi_sensor_value():
+    coord = make_coordinator()
+    coord.data = dict(MOCK_DATA)
+    coord.data["boxes"] = dict(MOCK_DATA["boxes"])
+    coord.data["boxes"]["box-1"] = dict(MOCK_DATA["boxes"]["box-1"])
+    coord.data["boxes"]["box-1"]["rssi"] = -65
+    sensor = TonieboxRSSISensor(coord, "box-1")
+    assert sensor.native_value == -65
+
+
+def test_battery_sensor_none_when_absent():
+    coord = make_coordinator()
+    sensor = TonieboxBatterySensor(coord, "box-1")
+    assert sensor.native_value is None
+
+
+def test_rssi_sensor_none_when_absent():
+    coord = make_coordinator()
+    sensor = TonieboxRSSISensor(coord, "box-1")
+    assert sensor.native_value is None
+
+
+def test_last_played_sensor_value():
+    from datetime import datetime, timezone
+    coord = make_coordinator()
+    coord.data = dict(MOCK_DATA)
+    coord.data["boxes"] = dict(MOCK_DATA["boxes"])
+    coord.data["boxes"]["box-1"] = dict(MOCK_DATA["boxes"]["box-1"])
+    coord.data["boxes"]["box-1"]["lastPlayed"] = "2026-05-04T10:00:00Z"
+    sensor = TonieboxLastPlayedSensor(coord, "box-1")
+    assert sensor.native_value == datetime(2026, 5, 4, 10, 0, 0, tzinfo=timezone.utc)
+
+
+def test_last_played_sensor_none_when_absent():
+    coord = make_coordinator()
+    sensor = TonieboxLastPlayedSensor(coord, "box-1")
+    assert sensor.native_value is None

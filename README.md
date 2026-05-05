@@ -4,10 +4,18 @@ A custom integration for Home Assistant to manage your Toniebox devices and Crea
 
 ## Features
 
+- **Media Player** for each Toniebox:
+  - Playback state (playing / idle)
+  - Volume control
+  - Mute toggle (maps to the ear-slap gesture)
+
 - **Sensor Entities** for each Toniebox:
   - Maximum speaker volume
   - Maximum headphone volume
   - Connected Wi-Fi SSID
+  - Battery level *(when exposed by firmware)*
+  - Wi-Fi signal strength (RSSI) *(when exposed by firmware)*
+  - Last played timestamp *(when exposed by firmware)*
 
 - **Sensor Entities** for each Creative Tonie:
   - Number of chapters present
@@ -75,17 +83,29 @@ A custom integration for Home Assistant to manage your Toniebox devices and Crea
 
 ## Usage
 
+### Media Player
+
+Each Toniebox appears as a media player entity. It reflects live playback state from the Tonie Cloud and supports:
+
+- **Volume control** — adjusts the maximum speaker volume
+- **Mute** — disables the ear-slap (tap-to-skip) gesture
+
+> **Note:** Play/pause control is not supported — the Tonie Cloud API does not expose a playback endpoint.
+
 ### Toniebox Sensors
 
-Each Toniebox will have the following sensors:
+Each Toniebox has the following sensors:
 
 - **Max Volume**: Maximum speaker volume (%)
 - **Max Headphone Volume**: Maximum headphone volume (%)
 - **SSID**: The Wi-Fi network the box is connected to
+- **Battery**: Battery charge level (%) — only shown when your firmware reports it
+- **WiFi Signal**: Signal strength in dBm — only shown when your firmware reports it
+- **Last Played**: Timestamp of last playback — only shown when your firmware reports it
 
 ### Toniebox Controls
 
-Each Toniebox will have the following controls:
+Each Toniebox has the following controls:
 
 - **Ear Slap** (switch): Enable or disable the tap-to-skip ear gesture
 - **LED** (select): Set the LED brightness — `off`, `dimmed`, or `on`
@@ -96,10 +116,9 @@ Each Toniebox will have the following controls:
 
 ### Creative Tonie Sensors
 
-Each Creative Tonie will have the following sensors:
+Each Creative Tonie has the following sensors:
 
 - **Chapters**: Current number of chapters on the Tonie
-  - Attributes include the full chapter list with titles, durations, and IDs
 - **Duration**: Total duration of all content in seconds
 - **Remaining**: How much more time (in seconds) can be added
 - **Transcoding**: Shows if files are being processed (`ready` or `transcoding`)
@@ -251,13 +270,36 @@ automation:
           option: "dimmed"
 ```
 
+### Adjust Volume Based on Time of Day
+
+```yaml
+automation:
+  - alias: "Lower Toniebox volume at night"
+    trigger:
+      - platform: time
+        at: "20:30:00"
+    action:
+      - service: media_player.volume_set
+        target:
+          entity_id: media_player.my_toniebox_media_player
+        data:
+          volume_level: 0.3
+```
+
 ## Troubleshooting
 
 ### Authentication Issues
 
-If you receive authentication errors:
+If you receive an authentication error during setup:
 - Verify your email and password are correct
 - Try logging in at [meine.tonies.de](https://meine.tonies.de) to ensure your account is active
+- Check that your network can reach `login.tonies.com`
+
+### Connection Errors During Setup
+
+If you see a "cannot connect" error:
+- Check your Home Assistant host has internet access
+- Verify no firewall is blocking outbound HTTPS traffic
 
 ### File Upload Fails
 
@@ -267,13 +309,17 @@ If you receive authentication errors:
 
 ### Sensors Not Updating
 
-- The integration polls the API every 5 minutes by default
+- The integration polls the API every 5 minutes
 - You can manually refresh by calling the `homeassistant.update_entity` service
-- Services automatically trigger a refresh after successful operations
+- Services automatically trigger a refresh after a successful operation
+
+### Battery / RSSI / Last Played Sensors Missing
+
+These sensors only appear when your Toniebox firmware reports the corresponding data. Not all firmware versions expose battery level, signal strength, or last-played timestamp. If these sensors are missing, your device likely doesn't report them yet.
 
 ## API Reference
 
-This integration communicates directly with the Tonie Cloud REST API and GraphQL endpoint.
+This integration communicates directly with the Tonie Cloud REST API (`api.tonie.cloud`) and GraphQL endpoint (`api.prod.tcs.toys`).
 
 **Note**: This integration is not affiliated with or endorsed by Boxine GmbH (tonies.de).
 

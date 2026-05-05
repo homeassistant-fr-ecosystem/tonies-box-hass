@@ -196,3 +196,14 @@ def test_last_played_sensor_none_when_absent():
     coord = make_coordinator()
     sensor = TonieboxLastPlayedSensor(coord, "box-1")
     assert sensor.native_value is None
+
+
+def test_last_played_sensor_malformed_timestamp():
+    """Malformed timestamp returns None without crashing."""
+    coord = make_coordinator()
+    coord.data = dict(MOCK_DATA)
+    coord.data["boxes"] = dict(MOCK_DATA["boxes"])
+    coord.data["boxes"]["box-1"] = dict(MOCK_DATA["boxes"]["box-1"])
+    coord.data["boxes"]["box-1"]["lastPlayed"] = "not-a-date"
+    sensor = TonieboxLastPlayedSensor(coord, "box-1")
+    assert sensor.native_value is None

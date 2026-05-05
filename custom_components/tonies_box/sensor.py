@@ -1,3 +1,4 @@
+import logging
 from datetime import datetime
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
@@ -11,6 +12,8 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from .const import DOMAIN
 from .coordinator import TonieboxDataUpdateCoordinator
 from .entity import CreativeTonieEntity, TonieboxEntity
+
+_LOGGER = logging.getLogger(__name__)
 
 
 async def async_setup_entry(
@@ -350,4 +353,8 @@ class TonieboxLastPlayedSensor(TonieboxBaseSensor, SensorEntity):
         raw = self.box_data.get("lastPlayed")
         if raw is None:
             return None
-        return datetime.fromisoformat(raw.replace("Z", "+00:00"))
+        try:
+            return datetime.fromisoformat(raw.replace("Z", "+00:00"))
+        except ValueError:
+            _LOGGER.warning("Invalid lastPlayed timestamp from API: %s", raw)
+            return None

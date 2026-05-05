@@ -28,7 +28,12 @@ async def async_setup_entry(
 
 
 class TonieboxMediaPlayer(TonieboxEntity, MediaPlayerEntity):
-    """Media player for a Toniebox."""
+    """Media player for a Toniebox.
+
+    Supports volume control only. Mute maps to the ear-slap (accelerometer)
+    toggle — the closest physical analogue on the device. Playback control
+    is not supported as the Tonie Cloud API exposes no play/pause endpoint.
+    """
 
     _attr_supported_features = (
         MediaPlayerEntityFeature.VOLUME_SET
@@ -67,7 +72,7 @@ class TonieboxMediaPlayer(TonieboxEntity, MediaPlayerEntity):
 
     async def async_set_volume_level(self, volume: float) -> None:
         """Set volume level (0.0-1.0)."""
-        volume_int = round(volume * 100)
+        volume_int = min(max(round(volume * 100), 0), 100)
         await self.coordinator.client.async_set_volume(self.box_id, volume_int)
         await self.coordinator.async_request_refresh()
 

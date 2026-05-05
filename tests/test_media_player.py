@@ -91,3 +91,24 @@ def test_unique_id():
     coord = make_coordinator(MOCK_DATA_PLAYING)
     player = TonieboxMediaPlayer(coord, "box-1")
     assert player.unique_id == "box-1_media_player"
+
+
+async def test_set_volume_level_converts_and_refreshes():
+    coord = make_coordinator(MOCK_DATA_PLAYING)
+    player = TonieboxMediaPlayer(coord, "box-1")
+
+    await player.async_set_volume_level(0.75)
+
+    coord.client.async_set_volume.assert_called_once_with("box-1", 75)
+    coord.async_request_refresh.assert_called_once()
+
+
+async def test_mute_volume_calls_ear_slap_and_refreshes():
+    coord = make_coordinator(MOCK_DATA_PLAYING)
+    player = TonieboxMediaPlayer(coord, "box-1")
+
+    await player.async_mute_volume(True)
+
+    # mute=True means ear_slap disabled (not mute) = False
+    coord.client.async_set_ear_slap.assert_called_once_with("box-1", False)
+    coord.async_request_refresh.assert_called_once()

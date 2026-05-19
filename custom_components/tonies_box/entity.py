@@ -20,7 +20,7 @@ class TonieboxEntity(CoordinatorEntity[TonieboxDataUpdateCoordinator]):
 
     @property
     def box_data(self) -> dict[str, Any]:
-        return self.coordinator.data["boxes"][self.box_id]
+        return dict(self.coordinator.data["boxes"][self.box_id])
 
     @property
     def device_info(self) -> DeviceInfo:
@@ -51,7 +51,7 @@ class CreativeTonieEntity(CoordinatorEntity[TonieboxDataUpdateCoordinator]):
 
     @property
     def tonie_data(self) -> dict[str, Any]:
-        return self.coordinator.data["creative_tonies"][self.tonie_id]
+        return dict(self.coordinator.data["creative_tonies"][self.tonie_id])
 
     @property
     def device_info(self) -> DeviceInfo:

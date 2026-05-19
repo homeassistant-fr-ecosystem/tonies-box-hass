@@ -39,7 +39,7 @@ class TonieboxEarSlapSwitch(TonieboxEntity, SwitchEntity):
 
     @property
     def is_on(self) -> bool:
-        return self.box_data.get("accelerometerEnabled", True)
+        return bool(self.box_data.get("accelerometerEnabled", True))
 
     async def async_turn_on(self, **_kwargs: Any) -> None:
         """Turn the Ear Slap on."""

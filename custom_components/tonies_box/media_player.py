@@ -61,7 +61,7 @@ class TonieboxMediaPlayer(TonieboxEntity, MediaPlayerEntity):
     @property
     def volume_level(self) -> float:
         """Return volume level (0.0-1.0)."""
-        max_vol = self.box_data.get("maxVolume", 0)
+        max_vol: float = self.box_data.get("maxVolume", 0)
         return max_vol / 100.0
 
     @property

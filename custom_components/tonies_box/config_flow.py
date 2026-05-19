@@ -8,10 +8,11 @@ from .api import TonieboxApiClient, TonieboxApiClientAuthenticationError
 from .const import DOMAIN
 
 
-class TonieboxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
+class TonieboxConfigFlow(config_entries.ConfigFlow):
     """Handle a config flow for Toniebox."""
 
     VERSION = 1
+    DOMAIN = DOMAIN
 
     async def async_step_user(self, user_input=None):
         """Handle the initial step."""

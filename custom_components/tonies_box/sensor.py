@@ -271,7 +271,7 @@ class TonieSensor(CoordinatorEntity, SensorEntity):
 
     @property
     def tonie_data(self) -> dict[str, Any]:
-        return self.coordinator.data["tonies"][self.tonie_id]
+        return dict(self.coordinator.data["tonies"][self.tonie_id])
 
     @property
     def device_info(self) -> DeviceInfo:

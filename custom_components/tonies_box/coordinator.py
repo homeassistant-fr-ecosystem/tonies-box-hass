@@ -1,11 +1,9 @@
-from datetime import timedelta
 import logging
+from datetime import timedelta
+from typing import Any
 
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.update_coordinator import (
-    DataUpdateCoordinator,
-    UpdateFailed,
-)
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .api import (
     TonieboxApiClient,
@@ -17,10 +15,10 @@ from .const import DOMAIN
 _LOGGER = logging.getLogger(__name__)
 
 
-class TonieboxDataUpdateCoordinator(DataUpdateCoordinator):
+class TonieboxDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     """Class to manage fetching Toniebox data."""
 
-    client: TonieboxApiClient  # Add this line
+    client: TonieboxApiClient
 
     def __init__(
         self,
@@ -36,7 +34,7 @@ class TonieboxDataUpdateCoordinator(DataUpdateCoordinator):
             update_interval=timedelta(minutes=5),
         )
 
-    async def _async_update_data(self):
+    async def _async_update_data(self) -> dict[str, Any]:
         """Update data via library."""
         try:
             return await self.client.async_get_data()

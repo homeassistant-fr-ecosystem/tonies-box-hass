@@ -1,3 +1,5 @@
+from typing import Any
+
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
@@ -28,23 +30,23 @@ class TonieboxEarSlapSwitch(TonieboxEntity, SwitchEntity):
     """Switch for Toniebox Ear Slap."""
 
     @property
-    def unique_id(self):
+    def unique_id(self) -> str:
         return f"{self.box_id}_ear_slap"
 
     @property
-    def name(self):
+    def name(self) -> str:
         return "Ear Slap"
 
     @property
-    def is_on(self):
+    def is_on(self) -> bool:
         return self.box_data.get("accelerometerEnabled", True)
 
-    async def async_turn_on(self, **kwargs):
+    async def async_turn_on(self, **_kwargs: Any) -> None:
         """Turn the Ear Slap on."""
         await self.coordinator.client.async_set_ear_slap(self.box_id, True)
         await self.coordinator.async_request_refresh()
 
-    async def async_turn_off(self, **kwargs):
+    async def async_turn_off(self, **_kwargs: Any) -> None:
         """Turn the Ear Slap off."""
         await self.coordinator.client.async_set_ear_slap(self.box_id, False)
         await self.coordinator.async_request_refresh()

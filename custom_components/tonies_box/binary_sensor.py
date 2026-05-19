@@ -21,7 +21,7 @@ async def async_setup_entry(
     for box_id in coordinator.data["boxes"]:
         entities.append(TonieboxOfflineSensor(coordinator, box_id))
 
-    for tonie_id, tonie_data in coordinator.data["creative_tonies"].items():
+    for tonie_id, _tonie_data in coordinator.data["creative_tonies"].items():
         entities.append(CreativeTonieLiveSensor(coordinator, tonie_id))
         entities.append(CreativeToniePrivateSensor(coordinator, tonie_id))
 

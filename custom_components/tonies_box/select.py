@@ -1,8 +1,9 @@
+from typing import ClassVar, cast
+
 from homeassistant.components.select import SelectEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from typing import cast  # Add this import
 
 from .const import DOMAIN
 from .coordinator import TonieboxDataUpdateCoordinator
@@ -28,18 +29,18 @@ async def async_setup_entry(
 class TonieboxLEDSelect(TonieboxEntity, SelectEntity):
     """Select entity for Toniebox LED."""
 
-    _attr_options = ["off", "dimmed", "on"]
+    _attr_options: ClassVar[list[str]] = ["off", "dimmed", "on"]
 
     @property
-    def unique_id(self):
+    def unique_id(self) -> str:
         return f"{self.box_id}_led"
 
     @property
-    def name(self):
+    def name(self) -> str:
         return "LED"
 
     @property
-    def current_option(self):
+    def current_option(self) -> str | None:
         return self.box_data.get("ledLevel")
 
     async def async_select_option(self, option: str) -> None:

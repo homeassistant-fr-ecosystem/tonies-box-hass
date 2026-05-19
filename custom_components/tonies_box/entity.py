@@ -1,25 +1,27 @@
+from typing import Any
+
 from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC
 from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
-from .coordinator import TonieboxDataUpdateCoordinator  # Add this import
+from .coordinator import TonieboxDataUpdateCoordinator
 
 
-class TonieboxEntity(CoordinatorEntity):
+class TonieboxEntity(CoordinatorEntity[TonieboxDataUpdateCoordinator]):
     """Base class for Toniebox entities."""
 
     _attr_has_entity_name = True
-    coordinator: TonieboxDataUpdateCoordinator  # Add this line
+    coordinator: TonieboxDataUpdateCoordinator
 
     def __init__(
-        self, coordinator: TonieboxDataUpdateCoordinator, box_id
-    ):  # Add type hint here too
+        self, coordinator: TonieboxDataUpdateCoordinator, box_id: str
+    ) -> None:
         super().__init__(coordinator)
         self.box_id = box_id
 
     @property
-    def box_data(self):
+    def box_data(self) -> dict[str, Any]:
         return self.coordinator.data["boxes"][self.box_id]
 
     @property
@@ -37,20 +39,20 @@ class TonieboxEntity(CoordinatorEntity):
         )
 
 
-class CreativeTonieEntity(CoordinatorEntity):
+class CreativeTonieEntity(CoordinatorEntity[TonieboxDataUpdateCoordinator]):
     """Base class for Creative Tonie entities."""
 
     _attr_has_entity_name = True
-    coordinator: TonieboxDataUpdateCoordinator  # Add this line
+    coordinator: TonieboxDataUpdateCoordinator
 
     def __init__(
-        self, coordinator: TonieboxDataUpdateCoordinator, tonie_id
-    ):  # Add type hint here too
+        self, coordinator: TonieboxDataUpdateCoordinator, tonie_id: str
+    ) -> None:
         super().__init__(coordinator)
         self.tonie_id = tonie_id
 
     @property
-    def tonie_data(self):
+    def tonie_data(self) -> dict[str, Any]:
         return self.coordinator.data["creative_tonies"][self.tonie_id]
 
     @property

@@ -1,12 +1,13 @@
 import logging
 from datetime import datetime
+from typing import Any
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC
 from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
@@ -42,7 +43,7 @@ async def async_setup_entry(
             entities.append(TonieboxLastPlayedSensor(coordinator, box_id))
 
     # Create entities for each Creative Tonie
-    for tonie_id, tonie_data in coordinator.data["creative_tonies"].items():
+    for tonie_id, _tonie_data in coordinator.data["creative_tonies"].items():
         entities.append(CreativeTonieChaptersSensor(coordinator, tonie_id))
         entities.append(CreativeTonieDurationSensor(coordinator, tonie_id))
         entities.append(CreativeTonieRemainingSensor(coordinator, tonie_id))
@@ -50,7 +51,7 @@ async def async_setup_entry(
 
     # Create entities for other Tonies
     if "tonies" in coordinator.data:
-        for tonie_id, tonie_data in coordinator.data["tonies"].items():
+        for tonie_id, _tonie_data in coordinator.data["tonies"].items():
             if tonie_id not in coordinator.data["creative_tonies"]:
                 entities.append(TonieSensor(coordinator, tonie_id))
 
@@ -72,7 +73,7 @@ class TonieboxRawDataSensor(CoordinatorEntity, SensorEntity):
     _attr_has_entity_name = True
     _attr_name = "Raw Data"
 
-    def __init__(self, coordinator, entry_id):
+    def __init__(self, coordinator: CoordinatorEntity, entry_id: str) -> None:
         super().__init__(coordinator)
         self._attr_unique_id = f"{entry_id}_raw_data"
 
@@ -97,20 +98,21 @@ class TonieboxRawDataSensor(CoordinatorEntity, SensorEntity):
     @property
     def device_info(self) -> DeviceInfo | None:
         """Return device information."""
-        if "boxes" in self.coordinator.data and self.coordinator.data["boxes"]:
-            box_id = next(iter(self.coordinator.data["boxes"]))
-            box_data = self.coordinator.data["boxes"][box_id]
-            return DeviceInfo(
-                identifiers={(DOMAIN, box_id)},
-                connections={(CONNECTION_NETWORK_MAC, box_data.get("macAddress"))}
-                if box_data.get("macAddress")
-                else set(),
-                name=box_data.get("name", "Toniebox"),
-                manufacturer="Tonies",
-                model="Toniebox",
-                sw_version=box_data.get("firmwareVersion"),
-            )
-        return None
+        boxes = self.coordinator.data.get("boxes", {})
+        if not boxes:
+            return None
+        box_id = next(iter(boxes))
+        box_data = boxes[box_id]
+        return DeviceInfo(
+            identifiers={(DOMAIN, box_id)},
+            connections={(CONNECTION_NETWORK_MAC, box_data.get("macAddress"))}
+            if box_data.get("macAddress")
+            else set(),
+            name=box_data.get("name", "Toniebox"),
+            manufacturer="Tonies",
+            model="Toniebox",
+            sw_version=box_data.get("firmwareVersion"),
+        )
 
 
 class TonieboxBaseSensor(TonieboxEntity):
@@ -261,12 +263,12 @@ class TonieSensor(CoordinatorEntity, SensorEntity):
 
     _attr_has_entity_name = True
 
-    def __init__(self, coordinator, tonie_id):
+    def __init__(self, coordinator: TonieboxDataUpdateCoordinator, tonie_id: str) -> None:
         super().__init__(coordinator)
         self.tonie_id = tonie_id
 
     @property
-    def tonie_data(self):
+    def tonie_data(self) -> dict[str, Any]:
         return self.coordinator.data["tonies"][self.tonie_id]
 
     @property

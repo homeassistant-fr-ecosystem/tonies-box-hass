@@ -1,10 +1,11 @@
 import asyncio
 import logging
-import os
 import socket
 import time
+from pathlib import Path
+from typing import Any
+
 import aiohttp
-import async_timeout
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -25,18 +26,18 @@ class TonieboxApiClientAuthenticationError(TonieboxApiClientError):
 
 
 class TonieboxApiClient:
-    def __init__(self, username, password, session: aiohttp.ClientSession) -> None:
+    def __init__(self, username: str, password: str, session: aiohttp.ClientSession) -> None:
         self._username = username
         self._password = password
         self._session = session
-        self._token = None
+        self._token: str | None = None
         self._token_acquired_at: float = 0.0
 
     async def async_get_access_token(self) -> str:
         if self._token and (time.monotonic() - self._token_acquired_at) < 240:
             return self._token
 
-        self._token = None  # clear stale token before re-auth
+        self._token = None
 
         payload = {
             "grant_type": "password",
@@ -47,33 +48,34 @@ class TonieboxApiClient:
         }
 
         try:
-            async with async_timeout.timeout(10):
-                async with self._session.post(
+            async with (
+                asyncio.timeout(10),
+                self._session.post(
                     "https://login.tonies.com/auth/realms/tonies/protocol/openid-connect/token",
                     data=payload,
-                ) as response:
-                    response.raise_for_status()
-                    data = await response.json()
-                    self._token = data.get("access_token")
-                    if self._token is None:
-                        raise TonieboxApiClientAuthenticationError(
-                            "Access token not found in response"
-                        )
-                    self._token_acquired_at = time.monotonic()
-                    return self._token
-        except (asyncio.TimeoutError, aiohttp.ClientError) as exception:
+                ) as response,
+            ):
+                response.raise_for_status()
+                data = await response.json()
+                self._token = data.get("access_token")
+                if self._token is None:
+                    raise TonieboxApiClientAuthenticationError(
+                        "Access token not found in response"
+                    )
+                self._token_acquired_at = time.monotonic()
+                return self._token
+        except (TimeoutError, aiohttp.ClientError) as exception:
             raise TonieboxApiClientAuthenticationError(
                 "Error fetching token"
             ) from exception
 
-    async def async_get_data(self):
+    async def async_get_data(self) -> dict[str, Any]:
         """Get all data from the API."""
         token = await self.async_get_access_token()
         headers = {"Authorization": f"Bearer {token}"}
 
         try:
-            async with async_timeout.timeout(20):
-                # Get Households
+            async with asyncio.timeout(20):
                 async with self._session.get(
                     f"{API_BASE_URL}/households", headers=headers
                 ) as resp:
@@ -95,7 +97,7 @@ class TonieboxApiClient:
                         resp.raise_for_status()
                         households = await resp.json()
 
-                data = {
+                data: dict[str, Any] = {
                     "households": [],
                     "boxes": {},
                     "creative_tonies": {},
@@ -106,7 +108,6 @@ class TonieboxApiClient:
                     h_id = household["id"]
                     data["households"].append(household)
 
-                    # Get Boxes
                     async with self._session.get(
                         f"{API_BASE_URL}/households/{h_id}/tonieboxes", headers=headers
                     ) as resp_boxes:
@@ -116,7 +117,6 @@ class TonieboxApiClient:
                                 box["household_id"] = h_id
                                 data["boxes"][box["id"]] = box
 
-                # Get All Tonies via GraphQL
                 gql_query = {
                     "query": "query ContentTonies { households { id contentTonies { id title series { name } imageUrl } } }",
                     "operationName": "ContentTonies",
@@ -151,7 +151,6 @@ class TonieboxApiClient:
                             "Failed to fetch tonies via GraphQL: %s", resp_gql.status
                         )
 
-                # Get Creative Tonies via GraphQL
                 gql_query_creative = {
                     "query": "query CreativeTonies { households { id creativeTonies { id name live private imageUrl secondsRemaining secondsPresent transcoding chapters { id title file seconds } } } }",
                     "variables": {},
@@ -175,16 +174,12 @@ class TonieboxApiClient:
                         )
 
                 return data
-        except (
-            asyncio.TimeoutError,
-            aiohttp.ClientError,
-            socket.gaierror,
-        ) as exception:
+        except (TimeoutError, aiohttp.ClientError, socket.gaierror) as exception:
             raise TonieboxApiClientCommunicationError(
                 "Error fetching data"
             ) from exception
 
-    async def async_upload_file(self, tonie_id: str, file_path: str, title: str):
+    async def async_upload_file(self, tonie_id: str, file_path: str, title: str) -> None:
         """Upload a file to a Creative Tonie."""
         token = await self.async_get_access_token()
         headers = {"Authorization": f"Bearer {token}"}
@@ -197,7 +192,7 @@ class TonieboxApiClient:
         household_id = tonie_data["household_id"]
         current_chapters = tonie_data.get("chapters", [])
 
-        filename = os.path.basename(file_path)
+        filename = Path(file_path).name
         async with self._session.post(
             f"{API_BASE_URL}/file", headers=headers, json={"filename": filename}
         ) as resp:
@@ -206,8 +201,8 @@ class TonieboxApiClient:
             request_uuid = upload_info["requestUuid"]
             file_id = upload_info["fileId"]
 
-        def read_file():
-            with open(file_path, "rb") as f:
+        def read_file() -> bytes:
+            with Path(file_path).open("rb") as f:
                 return f.read()
 
         loop = asyncio.get_running_loop()
@@ -219,7 +214,7 @@ class TonieboxApiClient:
             resp.raise_for_status()
 
         new_chapter = {"id": file_id, "file": file_id, "title": title, "seconds": 0}
-        new_chapters = current_chapters + [new_chapter]
+        new_chapters = [*current_chapters, new_chapter]
 
         async with self._session.patch(
             f"{API_BASE_URL}/households/{household_id}/creative_tonies/{tonie_id}",
@@ -228,7 +223,7 @@ class TonieboxApiClient:
         ) as resp:
             resp.raise_for_status()
 
-    async def async_add_chapter(self, tonie_id: str, file_id: str, title: str):
+    async def async_add_chapter(self, tonie_id: str, file_id: str, title: str) -> None:
         """Add a chapter to a Creative Tonie using an existing file."""
         token = await self.async_get_access_token()
         headers = {"Authorization": f"Bearer {token}"}
@@ -242,7 +237,7 @@ class TonieboxApiClient:
         current_chapters = tonie_data.get("chapters", [])
 
         new_chapter = {"id": file_id, "file": file_id, "title": title, "seconds": 0}
-        new_chapters = current_chapters + [new_chapter]
+        new_chapters = [*current_chapters, new_chapter]
 
         async with self._session.patch(
             f"{API_BASE_URL}/households/{household_id}/creative_tonies/{tonie_id}",
@@ -251,7 +246,7 @@ class TonieboxApiClient:
         ) as resp:
             resp.raise_for_status()
 
-    async def async_sort_chapters(self, tonie_id: str, chapters: list):
+    async def async_sort_chapters(self, tonie_id: str, chapters: list[dict[str, Any]]) -> None:
         """Sort chapters on a Creative Tonie."""
         token = await self.async_get_access_token()
         headers = {"Authorization": f"Bearer {token}"}
@@ -270,7 +265,7 @@ class TonieboxApiClient:
         ) as resp:
             resp.raise_for_status()
 
-    async def async_clear_chapters(self, tonie_id: str):
+    async def async_clear_chapters(self, tonie_id: str) -> None:
         """Clear all chapters from a Creative Tonie."""
         token = await self.async_get_access_token()
         headers = {"Authorization": f"Bearer {token}"}
@@ -289,7 +284,7 @@ class TonieboxApiClient:
         ) as resp:
             resp.raise_for_status()
 
-    async def async_set_volume(self, box_id: str, volume: int):
+    async def async_set_volume(self, box_id: str, volume: int) -> None:
         """Set the maximum volume of a Toniebox."""
         token = await self.async_get_access_token()
         headers = {"Authorization": f"Bearer {token}"}
@@ -308,7 +303,7 @@ class TonieboxApiClient:
         ) as resp:
             resp.raise_for_status()
 
-    async def async_set_led(self, box_id: str, led_level: str):
+    async def async_set_led(self, box_id: str, led_level: str) -> None:
         """Set the LED status of a Toniebox."""
         token = await self.async_get_access_token()
         headers = {"Authorization": f"Bearer {token}"}
@@ -327,7 +322,7 @@ class TonieboxApiClient:
         ) as resp:
             resp.raise_for_status()
 
-    async def async_set_ear_slap(self, box_id: str, enabled: bool):
+    async def async_set_ear_slap(self, box_id: str, enabled: bool) -> None:
         """Set the ear slap status of a Toniebox."""
         token = await self.async_get_access_token()
         headers = {"Authorization": f"Bearer {token}"}

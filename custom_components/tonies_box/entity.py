@@ -14,9 +14,7 @@ class TonieboxEntity(CoordinatorEntity[TonieboxDataUpdateCoordinator]):
     _attr_has_entity_name = True
     coordinator: TonieboxDataUpdateCoordinator
 
-    def __init__(
-        self, coordinator: TonieboxDataUpdateCoordinator, box_id: str
-    ) -> None:
+    def __init__(self, coordinator: TonieboxDataUpdateCoordinator, box_id: str) -> None:
         super().__init__(coordinator)
         self.box_id = box_id
 

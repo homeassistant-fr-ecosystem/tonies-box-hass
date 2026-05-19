@@ -263,7 +263,9 @@ class TonieSensor(CoordinatorEntity, SensorEntity):
 
     _attr_has_entity_name = True
 
-    def __init__(self, coordinator: TonieboxDataUpdateCoordinator, tonie_id: str) -> None:
+    def __init__(
+        self, coordinator: TonieboxDataUpdateCoordinator, tonie_id: str
+    ) -> None:
         super().__init__(coordinator)
         self.tonie_id = tonie_id
 

@@ -26,7 +26,9 @@ class TonieboxApiClientAuthenticationError(TonieboxApiClientError):
 
 
 class TonieboxApiClient:
-    def __init__(self, username: str, password: str, session: aiohttp.ClientSession) -> None:
+    def __init__(
+        self, username: str, password: str, session: aiohttp.ClientSession
+    ) -> None:
         self._username = username
         self._password = password
         self._session = session
@@ -179,7 +181,9 @@ class TonieboxApiClient:
                 "Error fetching data"
             ) from exception
 
-    async def async_upload_file(self, tonie_id: str, file_path: str, title: str) -> None:
+    async def async_upload_file(
+        self, tonie_id: str, file_path: str, title: str
+    ) -> None:
         """Upload a file to a Creative Tonie."""
         token = await self.async_get_access_token()
         headers = {"Authorization": f"Bearer {token}"}
@@ -246,7 +250,9 @@ class TonieboxApiClient:
         ) as resp:
             resp.raise_for_status()
 
-    async def async_sort_chapters(self, tonie_id: str, chapters: list[dict[str, Any]]) -> None:
+    async def async_sort_chapters(
+        self, tonie_id: str, chapters: list[dict[str, Any]]
+    ) -> None:
         """Sort chapters on a Creative Tonie."""
         token = await self.async_get_access_token()
         headers = {"Authorization": f"Bearer {token}"}
